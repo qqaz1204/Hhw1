@@ -7,51 +7,51 @@
 根據題目規範與實作架構，主要包含以下類別與模組：
 - **節點與串列架構（`ChainNode` / `Chain` / `ChainIterator`）**：
   - 每個多項式節點包含 `coef`（整數係數）、`exp`（指數）與 `link`（指向下一節點的指標）[cite: 3]。
-  - 搭配泛型 `ChainNode<T>`、`Chain<T>` 與 `ChainIterator<T>` 封裝鏈結串列節點、走訪迭代器與操作介面，並以 `Polynomial` 串接具 Header Node 的環狀鏈結串列[cite: 3, 4]。
+  - 搭配泛型 `ChainNode<T>`、`Chain<T>` 與 `ChainIterator<T>` 封裝鏈結串列節點、走訪迭代器與操作介面，並以 `Polynomial` 串接具 Header Node 的環狀鏈結串列。
 - **可用空間串列（Available Space List）**：
-  - 維護靜態回收節點串列 `avail`，於解構子 `~Polynomial()` 或清除節點時將節點歸還至 `avail`，於配置新節點時優先重用 `avail`，減少頻繁 `new` / `delete` 的開銷[cite: 3, 4]。
+  - 維護靜態回收節點串列 `avail`，於解構子 `~Polynomial()` 或清除節點時將節點歸還至 `avail`，於配置新節點時優先重用 `avail`，減少頻繁 `new` / `delete` 的開銷。
 - **`Polynomial` 類別介面**：
   - **建構 / 解構與複製控制**：
-    - `Polynomial()`：建立僅含 Header Node 的空環狀多項式（代表 $p(x) = 0$）[cite: 3, 4]。
-    - `Polynomial(const Polynomial& a)`：複製建構子，深層複製多項式 `a`[cite: 3]。
-    - `const Polynomial& operator=(const Polynomial& a) const`（實務上回傳 `Polynomial&` 或支援鏈式賦值）：將 `*this` 設為 `a` 的複本[cite: 3]。
-    - `~Polynomial()`：解構子，將 `*this` 所有節點（含 Header Node）歸還至 Available Space List[cite: 3]。
+    - `Polynomial()`：建立僅含 Header Node 的空環狀多項式（代表 $p(x) = 0$）。
+    - `Polynomial(const Polynomial& a)`：複製建構子，深層複製多項式 `a`。
+    - `const Polynomial& operator=(const Polynomial& a) const`（實務上回傳 `Polynomial&` 或支援鏈式賦值）：將 `*this` 設為 `a` 的複本。
+    - `~Polynomial()`：解構子，將 `*this` 所有節點（含 Header Node）歸還至 Available Space List。
   - **I/O 運算子多載**：
-    - `friend istream& operator>>(istream& is, Polynomial& x)`：依外部格式 `n, c1, e1, c2, e2, ..., cn, en` 讀入多項式並建立環狀串列[cite: 3]。
-    - `friend ostream& operator<<(ostream& os, Polynomial& x)`：將環狀串列轉換為外部格式輸出（並可搭配易讀顯示）[cite: 3]。
+    - `friend istream& operator>>(istream& is, Polynomial& x)`：依外部格式 `n, c1, e1, c2, e2, ..., cn, en` 讀入多項式並建立環狀串列。
+    - `friend ostream& operator<<(ostream& os, Polynomial& x)`：將環狀串列轉換為外部格式輸出（並可搭配易讀顯示）。
   - **算術與求值運算**：
-    - `Polynomial operator+(const Polynomial& b) const`：多項式加法，回傳 `*this + b`[cite: 3]。
-    - `Polynomial operator-(const Polynomial& b) const`：多項式減法，回傳 `*this - b`[cite: 3]。
-    - `Polynomial operator*(const Polynomial& b) const`：多項式乘法，回傳 `*this * b`[cite: 3]。
-    - `float Evaluate(float x) const`：代入浮點數 `x` 計算多項式值並回傳[cite: 3]。
+    - `Polynomial operator+(const Polynomial& b) const`：多項式加法，回傳 `*this + b`。
+    - `Polynomial operator-(const Polynomial& b) const`：多項式減法，回傳 `*this - b`。
+    - `Polynomial operator*(const Polynomial& b) const`：多項式乘法，回傳 `*this * b`。
+    - `float Evaluate(float x) const`：代入浮點數 `x` 計算多項式值並回傳。
 
 ## 解題策略
 
 -一元多項式可表示為數學式：
 $$p(x) = c_1x^{e_1} + c_2x^{e_2} + \dots + c_nx^{e_n}$$
-其中係數 $c_i$ 為整數、指數 $e_i$ 依嚴格降冪排列（$e_1 > e_2 > \dots > e_n$），外部輸入與輸出皆採用整數序列 `n, c1, e1, c2, e2, ..., cn, en`（`n` 為非零項數）[cite: 3]。
+其中係數 $c_i$ 為整數、指數 $e_i$ 依嚴格降冪排列（$e_1 > e_2 > \dots > e_n$），外部輸入與輸出皆採用整數序列 `n, c1, e1, c2, e2, ..., cn, en`（`n` 為非零項數）。
 
 ### 1. 環狀鏈結串列與 Header Node 策略
-* **哨兵節點設計**：建立一個 `header` 節點（可將 `exp` 設為 `-1`），其 `link` 指向最高次項，最後一項的 `link` 指回 `header` 形成環狀；空多項式（$p(x) = 0$）則讓 `header->link = header`[cite: 3, 4]。
-* **簡化邊界判斷**：有了 `header` 節點後，無論串列是否為空，走訪起點與終點都統一以 `curr != header` 判斷，不需要額外處理首節點插入或刪除的特殊情況[cite: 3, 4]。
+* **哨兵節點設計**：建立一個 `header` 節點（可將 `exp` 設為 `-1`），其 `link` 指向最高次項，最後一項的 `link` 指回 `header` 形成環狀；空多項式（$p(x) = 0$）則讓 `header->link = header`。
+* **簡化邊界判斷**：有了 `header` 節點後，無論串列是否為空，走訪起點與終點都統一以 `curr != header` 判斷，不需要額外處理首節點插入或刪除的特殊情況。
 
 ### 2. Available Space List 記憶體回收策略
-* **節點重用機制**：維護靜態指標 `avail` 作為可用節點串列；取得節點（`GetNode`）時優先從 `avail` 取出，若 `avail` 為空才用 `new` 配置新節點[cite: 3, 4]。
-* **回收不立即釋放**：解構子（`~Polynomial()`）或清除舊項時，透過 `RetNode` 將節點插回 `avail` 前端，避免在加減乘與暫時物件頻繁建立、銷毀時反覆向系統申請與釋放記憶體[cite: 3, 4]。
+* **節點重用機制**：維護靜態指標 `avail` 作為可用節點串列；取得節點（`GetNode`）時優先從 `avail` 取出，若 `avail` 為空才用 `new` 配置新節點。
+* **回收不立即釋放**：解構子（`~Polynomial()`）或清除舊項時，透過 `RetNode` 將節點插回 `avail` 前端，避免在加減乘與暫時物件頻繁建立、銷毀時反覆向系統申請與釋放記憶體。
 
 ### 3. 加法（`operator+`）與減法（`operator-`）策略
-* **雙指標同步掃描**：同時從 `*this` 與 `b` 的第一個有效項開始往後走訪（利用兩者皆為指數降冪排列的特性）[cite: 3]：
+* **雙指標同步掃描**：同時從 `*this` 與 `b` 的第一個有效項開始往後走訪（利用兩者皆為指數降冪排列的特性）：
   * **指數相同**：係數相加（`+`）或相減（`-`）；若結果不為 `0`，才建立新節點接在結果串列尾端，並讓兩個指標同時前進。
   * **指數不同**：將指數較大的那一項直接複製到結果串列，只讓該方指標前進。
   * **剩餘項次補齊**：當其中一方走訪完畢後，把另一方剩餘的項次依序接上即可。
 
 ### 4. 乘法（`operator*`）與求值（`Evaluate`）策略
-* **逐項相乘並合併同類項**：走訪 `*this` 的每一項，再搭配 `b` 的每一項相乘，得到新係數 `a.coef * b.coef` 與新指數 `a.exp + b.exp`；接著依降冪插入結果串列，若遇到相同指數則將係數累加（若累加後為 `0` 則移除該節點並回收）[cite: 3]。
-* **代入求值**：走訪環狀串列中的每個非零項，計算 `coef * pow(x, exp)` 並累加總和，最後回傳浮點數結果[cite: 3]。
+* **逐項相乘並合併同類項**：走訪 `*this` 的每一項，再搭配 `b` 的每一項相乘，得到新係數 `a.coef * b.coef` 與新指數 `a.exp + b.exp`；接著依降冪插入結果串列，若遇到相同指數則將係數累加（若累加後為 `0` 則移除該節點並回收）。
+* **代入求值**：走訪環狀串列中的每個非零項，計算 `coef * pow(x, exp)` 並累加總和，最後回傳浮點數結果。
 
 ### 5. 運算子多載與複製控制策略
-* **輸入輸出（`>>` 與 `<<`）**：`operator>>` 先清空舊有項次，讀入 `n` 與 `n` 組 `(coef, exp)`，忽略係數為 `0` 的項並維持降冪順序；`operator<<` 統計非零項數量後，依序輸出 `count c1 e1 c2 e2 ...`[cite: 3]。
-* **深層複製與賦值**：實作複製建構子與 `operator=`，逐一複製節點內容而非共用指標，避免多個物件共用同一串列造成重複回收或指標錯亂[cite: 3]。
+* **輸入輸出（`>>` 與 `<<`）**：`operator>>` 先清空舊有項次，讀入 `n` 與 `n` 組 `(coef, exp)`，忽略係數為 `0` 的項並維持降冪順序；`operator<<` 統計非零項數量後，依序輸出 `count c1 e1 c2 e2 ...`。
+* **深層複製與賦值**：實作複製建構子與 `operator=`，逐一複製節點內容而非共用指標，避免多個物件共用同一串列造成重複回收或指標錯亂。
 
 ---
 
@@ -450,7 +450,7 @@ int main() {
 
 ---
 
-### 2. 陣列表示法（Homework 2）與環狀鏈結串列表示法（Homework 3）之比較
+### 2. 陣列表示法與環狀鏈結串列表示法之比較
 
 - **動態擴充與插入成本**
   陣列表示法在項數增加或進行合併時，可能需要重新配置較大陣列並搬移元素；環狀鏈結串列則以節點指標串接，新增或移除單一項次不需要搬移整塊連續記憶體，對動態變動的多項式更具彈性。
