@@ -57,7 +57,6 @@ $$p(x) = c_1x^{e_1} + c_2x^{e_2} + \dots + c_nx^{e_n}$$
 
 using namespace std;
 
-// 1. 泛型 ChainNode 類別
 template <class T>
 class ChainNode {
 public:
@@ -68,11 +67,9 @@ public:
         : data(element), link(next) {}
 };
 
-// 前置宣告
 template <class T>
 class ChainIterator;
 
-// 2. 泛型 Chain 類別
 template <class T>
 class Chain {
 protected:
@@ -97,7 +94,6 @@ public:
     iterator End() const { return iterator(nullptr); }
 };
 
-// 3. 泛型 ChainIterator 類別
 template <class T>
 class ChainIterator {
 private:
@@ -128,7 +124,6 @@ public:
     }
 };
 
-// 多項式節點結構（coef, exp, link）
 struct PolyNode {
     int coef;
     int exp;
@@ -138,13 +133,11 @@ struct PolyNode {
         : coef(c), exp(e), link(l) {}
 };
 
-// 4. Polynomial 類別（具 Header Node 之環狀鏈結串列 + 5. Available Lists）
 class Polynomial {
 private:
-    PolyNode *header;        // 環狀鏈結串列的標頭節點 (header->exp = -1)
-    static PolyNode *avail;  // Available Space List（可用空間串列）
+    PolyNode *header;       
+    static PolyNode *avail;  
 
-    // 從 Available Space List 取得節點
     static PolyNode *GetNode(int coef = 0, int exp = -1, PolyNode *link = nullptr) {
         PolyNode *node;
         if (avail != nullptr) {
@@ -159,14 +152,12 @@ private:
         return node;
     }
 
-    // 將單一節點歸還至 Available Space List
     static void RetNode(PolyNode *node) {
         if (node == nullptr) return;
         node->link = avail;
         avail = node;
     }
 
-    // 清空有效項節點並歸還至 avail（保留 header）
     void ClearTerms() {
         if (header == nullptr) return;
         PolyNode *curr = header->link;
@@ -178,7 +169,6 @@ private:
         header->link = header;
     }
 
-    // 在串列尾端插入新節點（維持降冪且係數非零）
     void Attach(int coef, int exp) {
         if (coef == 0) return;
         PolyNode *last = header;
@@ -189,7 +179,6 @@ private:
         last->link = newNode;
     }
 
-    // 將單一項（coef * x^exp）依降冪合併進目前多項式（供乘法使用）
     void InsertTermSorted(int coef, int exp) {
         if (coef == 0) return;
 
@@ -214,13 +203,12 @@ private:
     }
 
 public:
-    // 預設建構子：建立僅含 header 的空環狀串列
+
     Polynomial() {
         header = GetNode(0, -1, nullptr);
         header->link = header;
     }
 
-    // (c) Copy Constructor
     Polynomial(const Polynomial &a) {
         header = GetNode(0, -1, nullptr);
         header->link = header;
@@ -229,7 +217,6 @@ public:
         }
     }
 
-    // (d) Assignment Operator
     Polynomial &operator=(const Polynomial &a) {
         if (this == &a) return *this;
         ClearTerms();
@@ -239,7 +226,6 @@ public:
         return *this;
     }
 
-    // (e) Destructor：將所有節點（含 header）歸還至 Available Space List
     ~Polynomial() {
         if (header != nullptr) {
             ClearTerms();
@@ -248,7 +234,6 @@ public:
         }
     }
 
-    // 釋放目前所有可用空間節點（程式結束前可呼叫，避免靜態串列殘留）
     static void ClearAvail() {
         while (avail != nullptr) {
             PolyNode *temp = avail;
@@ -257,7 +242,6 @@ public:
         }
     }
 
-    // (f) Addition (*this + b)
     Polynomial operator+(const Polynomial &b) const {
         Polynomial result;
         PolyNode *aCurr = header->link;
@@ -293,7 +277,6 @@ public:
         return result;
     }
 
-    // (g) Subtraction (*this - b)
     Polynomial operator-(const Polynomial &b) const {
         Polynomial result;
         PolyNode *aCurr = header->link;
@@ -329,7 +312,6 @@ public:
         return result;
     }
 
-    // (h) Multiplication (*this * b)
     Polynomial operator*(const Polynomial &b) const {
         Polynomial result;
         for (PolyNode *aCurr = header->link; aCurr != header; aCurr = aCurr->link) {
@@ -342,7 +324,6 @@ public:
         return result;
     }
 
-    // (i) Evaluate at x
     float Evaluate(float x) const {
         float sum = 0.0f;
         for (PolyNode *curr = header->link; curr != header; curr = curr->link) {
@@ -351,7 +332,6 @@ public:
         return sum;
     }
 
-    // (a) Input operator: n, c1, e1, c2, e2, ..., cn, en
     friend istream &operator>>(istream &is, Polynomial &x) {
         x.ClearTerms();
         int n = 0;
@@ -367,7 +347,6 @@ public:
         return is;
     }
 
-    // (b) Output operator: n, c1, e1, c2, e2, ..., cn, en
     friend ostream &operator<<(ostream &os, Polynomial &x) {
         int count = 0;
         for (PolyNode *curr = x.header->link; curr != x.header; curr = curr->link) {
@@ -384,7 +363,6 @@ public:
     }
 };
 
-// 初始化靜態 Available Space List
 PolyNode *Polynomial::avail = nullptr;
 
 int main() {
@@ -403,7 +381,7 @@ int main() {
     Polynomial diff = p1 - p2;
     Polynomial prod = p1 * p2;
 
-    cout << "\n=== 輸出結果（外部表示法：n c1 e1 ...） ===" << endl;
+    cout << "\n=== 輸出結果 ===" << endl;
     cout << "p1:      " << p1 << endl;
     cout << "p2:      " << p2 << endl;
     cout << "pCopy:   " << pCopy << endl;
@@ -418,6 +396,7 @@ int main() {
     Polynomial::ClearAvail();
     return 0;
 }
+
 ```
 
 ## 效能分析
