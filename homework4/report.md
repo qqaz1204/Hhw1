@@ -64,13 +64,12 @@
 
 using namespace std;
 
-// 稀疏矩陣節點結構
 struct MatrixNode {
     int row;
     int col;
     int value;
-    MatrixNode *rowLink; // 列優先環狀串列指標（依 row, col 遞增）
-    MatrixNode *colLink; // 行優先環狀串列指標（依 col, row 遞增）
+    MatrixNode *rowLink;
+    MatrixNode *colLink; 
 
     MatrixNode(int r = 0, int c = 0, int v = 0, MatrixNode *rl = nullptr, MatrixNode *cl = nullptr)
         : row(r), col(c), value(v), rowLink(rl), colLink(cl) {}
@@ -78,12 +77,11 @@ struct MatrixNode {
 
 class Matrix {
 private:
-    MatrixNode *headNode;    // 列與行環狀串列共用的 header node
-    int rows;                // 矩陣列數
-    int cols;                // 矩陣行數
-    static MatrixNode *avail;// Available Space List（可用空間串列）
+    MatrixNode *headNode;    
+    int rows;                
+    int cols;                
+    static MatrixNode *avail;
 
-    // 從 Available Space List 取得節點
     static MatrixNode *GetNode(int r = 0, int c = 0, int v = 0) {
         MatrixNode *node;
         if (avail != nullptr) {
@@ -100,7 +98,6 @@ private:
         return node;
     }
 
-    // 將單一節點歸還至 Available Space List
     static void RetNode(MatrixNode *node) {
         if (node == nullptr) return;
         node->rowLink = avail;
@@ -108,7 +105,6 @@ private:
         avail = node;
     }
 
-    // 清空所有非零節點並歸還至 avail（保留 headNode）
     void ClearTerms() {
         if (headNode == nullptr) return;
         MatrixNode *curr = headNode->rowLink;
@@ -121,25 +117,20 @@ private:
         headNode->colLink = headNode;
     }
 
-    // 比較兩位置在列優先順序下的大小（-1: <, 0: ==, 1: >）
     static int CompareRowMajor(int r1, int c1, int r2, int c2) {
         if (r1 != r2) return (r1 < r2) ? -1 : 1;
         if (c1 != c2) return (c1 < c2) ? -1 : 1;
         return 0;
     }
-
-    // 比較兩位置在行優先順序下的大小（-1: <, 0: ==, 1: >）
     static int CompareColMajor(int r1, int c1, int r2, int c2) {
         if (c1 != c2) return (c1 < c2) ? -1 : 1;
         if (r1 != r2) return (r1 < r2) ? -1 : 1;
         return 0;
     }
 
-    // 插入或累加單一非零項至雙環狀串列
     void InsertOrAddTerm(int r, int c, int v) {
         if (v == 0) return;
 
-        // 1. 在 rowLink 串列中尋找位置
         MatrixNode *rPrev = headNode;
         MatrixNode *rCurr = headNode->rowLink;
         while (rCurr != headNode && CompareRowMajor(rCurr->row, rCurr->col, r, c) < 0) {
@@ -147,7 +138,6 @@ private:
             rCurr = rCurr->rowLink;
         }
 
-        // 若位置已存在，累加數值；若歸零則從雙串列移除並回收
         if (rCurr != headNode && rCurr->row == r && rCurr->col == c) {
             rCurr->value += v;
             if (rCurr->value == 0) {
@@ -167,12 +157,10 @@ private:
             return;
         }
 
-        // 2. 建立新節點並插入 rowLink 串列
         MatrixNode *newNode = GetNode(r, c, v);
         newNode->rowLink = rCurr;
         rPrev->rowLink = newNode;
 
-        // 3. 在 colLink 串列中尋找位置並插入
         MatrixNode *cPrev = headNode;
         MatrixNode *cCurr = headNode->colLink;
         while (cCurr != headNode && CompareColMajor(cCurr->row, cCurr->col, r, c) < 0) {
@@ -192,7 +180,7 @@ private:
     }
 
 public:
-    // 預設建構子
+
     Matrix() {
         InitEmpty(0, 0);
     }
@@ -217,7 +205,6 @@ public:
         return *this;
     }
 
-    // (e) Destructor：將所有節點（含 headNode）歸還至 Available Space List
     ~Matrix() {
         if (headNode != nullptr) {
             ClearTerms();
@@ -226,7 +213,6 @@ public:
         }
     }
 
-    // 釋放目前所有可用空間節點
     static void ClearAvail() {
         while (avail != nullptr) {
             MatrixNode *temp = avail;
@@ -238,7 +224,7 @@ public:
     // (f) Addition (*this + b)
     Matrix operator+(const Matrix &b) const {
         if (rows != b.rows || cols != b.cols) {
-            throw invalid_argument("矩陣維度不符，無法進行加法運算");
+            throw invalid_argument("不符");
         }
         Matrix result;
         result.rows = rows;
@@ -277,7 +263,7 @@ public:
     // (g) Subtraction (*this - b)
     Matrix operator-(const Matrix &b) const {
         if (rows != b.rows || cols != b.cols) {
-            throw invalid_argument("矩陣維度不符，無法進行減法運算");
+            throw invalid_argument("不符");
         }
         Matrix result;
         result.rows = rows;
@@ -316,7 +302,7 @@ public:
     // (h) Multiplication (*this * b)
     Matrix operator*(const Matrix &b) const {
         if (cols != b.rows) {
-            throw invalid_argument("矩陣維度不符，無法進行乘法運算");
+            throw invalid_argument("不符");
         }
         Matrix result;
         result.rows = rows;
@@ -332,13 +318,11 @@ public:
         return result;
     }
 
-    // (i) Transpose
     Matrix Transpose() const {
         Matrix result;
         result.rows = cols;
         result.cols = rows;
 
-        // 沿著 colLink 走訪，其順序即為轉置後的 row-major 順序
         for (MatrixNode *curr = headNode->colLink; curr != headNode; curr = curr->colLink) {
             result.InsertOrAddTerm(curr->col, curr->row, curr->value);
         }
@@ -363,7 +347,6 @@ public:
         return is;
     }
 
-    // (b) Output operator（依 row, col 遞增輸出）
     friend ostream &operator<<(ostream &os, const Matrix &m) {
         os << "Matrix(" << m.rows << " x " << m.cols << ")\n";
         if (m.headNode->rowLink == m.headNode) {
@@ -381,9 +364,9 @@ MatrixNode *Matrix::avail = nullptr;
 
 int main() {
     Matrix A, B;
-    cout << "請輸入矩陣 A（格式：rows cols n，接著 n 行 row col value）：\n";
+    cout << "請輸入矩陣 A（格式：rows cols n value）：\n";
     cin >> A;
-    cout << "請輸入矩陣 B（格式：rows cols n，接著 n 行 row col value）：\n";
+    cout << "請輸入矩陣 B（格式：rows cols n value）：\n";
     cin >> B;
 
     cout << "\n=== 矩陣 A ===\n" << A;
@@ -410,6 +393,7 @@ int main() {
     Matrix::ClearAvail();
     return 0;
 }
+
 ```
 ---
 
@@ -450,7 +434,7 @@ int main() {
 
 ---
 
-### 2. 與多項式環狀鏈結串列（Homework 3）之結構比較
+### 2. 與多項式環狀鏈結串列之結構比較
 
 - **維度與指標數量差異**
   多項式僅有一維的指數排序，只需單一 `link` 指標即可串成環狀串列；稀疏矩陣則有二維位置 `(row, col)`，因此需要 `rowLink` 與 `colLink` 雙指標分別維護列優先與行優先秩序。
@@ -467,4 +451,14 @@ int main() {
 
 - **Rule of Three 確保記憶體安全**
   由於類別內部管理動態配置的環狀鏈結串列指標 `headNode`，若依賴編譯器預設的淺複製，會導致多個 `Matrix` 物件共用同一條串列並在解構時重複回收。本次作業完整實作複製建構子、`operator=` 與解構子，確保每個矩陣物件擁有獨立的節點空間，避免指標衝突與懸空指標問題。
+
+
+  ## 結論
+
+| 檢討項目 | 開發重點與心得總結 |
+| :--- | :--- |
+| **1. 雙環狀鏈結串列結構** | 每個非零項同時透過 `rowLink` 與 `colLink` 串入兩條共用 `headNode` 的環狀串列，能以極低空間成本儲存大型稀疏矩陣，並直接支援列優先與行優先兩種走訪方式。 |
+| **2. Available Space List 機制** | 在矩陣運算與區域變數頻繁建立、銷毀的過程中，透過 `GetNode` / `RetNode` 重用節點，能有效減少動態記憶體配置與釋放開銷。 |
+| **3. 綜合評述** | 本作業完整實作了稀疏矩陣雙環狀鏈結串列之輸入／輸出、複製建構子、指定運算子、解構子、加法、減法、乘法與轉置功能，並驗證了零矩陣與抵銷項等邊界條件。 |
+
 
